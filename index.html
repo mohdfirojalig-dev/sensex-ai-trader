@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102746"><meta name="description" content="SENSEX trading dashboard, participant OI, technical scoring, Gann levels and risk planner">
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css">
+<title>SENSEX AI Trader</title>
+</head>
+<body>
+<header><div class="brand">SENSEX <b>AI TRADER</b></div><div class="sub">Daily history • Participant OI • Levels</div></header>
+<nav>
+<button class="tab active" data-tab="dashboard">Dashboard</button><button class="tab" data-tab="entry">Daily Entry</button><button class="tab" data-tab="history">History</button><button class="tab" data-tab="advanced">Advanced AI</button><button class="tab" data-tab="settings">Auto Data</button>
+</nav>
+<main>
+<section id="dashboard" class="page active">
+<div class="row between"><div><h1>Market Dashboard</h1><p class="muted" id="asof">डेटा दर्ज करें</p></div><button class="secondary" id="exportBtn">Export</button></div>
+<div class="grid">
+<div class="metric"><small>Latest Close</small><strong id="closeVal">—</strong></div>
+<div class="metric"><small>Market Bias</small><strong id="biasVal">—</strong></div>
+<div class="metric"><small>Support Zone</small><strong id="supportVal">—</strong></div>
+<div class="metric"><small>Resistance Zone</small><strong id="resistVal">—</strong></div>
+</div>
+<div class="panel"><h2>Price Levels</h2><div class="levels"><div><small>Daily S1</small><b id="s1">—</b></div><div><small>Daily R1</small><b id="r1">—</b></div><div><small>20-day Low</small><b id="low20">—</b></div><div><small>20-day High</small><b id="high20">—</b></div></div><p class="muted">Daily S1/R1 = latest completed session pivot levels. Support/Resistance zones = rolling 20-session low/high.</p></div>
+<div class="panel"><h2>FII / DII Flow</h2><div class="levels"><div><small>FII 5-session net</small><b id="fii5">—</b></div><div><small>DII 5-session net</small><b id="dii5">—</b></div><div><small>FII 20-session net</small><b id="fii20">—</b></div><div><small>DII 20-session net</small><b id="dii20">—</b></div></div></div>
+<div class="panel"><h2>Participant Position (latest day)</h2><div id="participantCards" class="participant-grid"></div><p class="muted">Net contracts = Total Long − Total Short. यह positioning bias है, अकेले buy/sell signal नहीं।</p></div>
+<div class="panel"><h2>Signal Summary</h2><p id="signal" class="signal">पहले दैनिक डेटा भरें।</p><p class="muted">यह decision-support tool है, guaranteed prediction नहीं। Trade से पहले price action, option-chain और risk check करें।</p></div>
+</section>
+<section id="entry" class="page">
+<h1>Daily Data Entry</h1><p class="muted">एक तारीख का OHLC, cash flow और चार participant rows भरें। पुराने डेटा को बदलने के बजाय नई तारीख जोड़ें।</p>
+<form id="dailyForm">
+<div class="panel"><h2>1. SENSEX Price</h2><div class="formgrid">
+<label>Date<input required type="date" id="date"></label><label>Open<input required type="number" step="0.01" id="open"></label><label>High<input required type="number" step="0.01" id="high"></label><label>Low<input required type="number" step="0.01" id="low"></label><label>Close<input required type="number" step="0.01" id="close"></label><label>Volume (optional)<input type="number" id="volume"></label>
+</div></div>
+<div class="panel"><h2>2. FII / DII Cash Flow (₹ crore)</h2><div class="formgrid">
+<label>FII Buy<input type="number" step="0.01" id="fiiBuy"></label><label>FII Sell<input type="number" step="0.01" id="fiiSell"></label><label>DII Buy<input type="number" step="0.01" id="diiBuy"></label><label>DII Sell<input type="number" step="0.01" id="diiSell"></label>
+</div></div>
+<div class="panel"><h2>3. Participant OI — Contracts</h2><p class="muted">हर participant के Total Long/Short के साथ सभी segment columns भी भर सकते हैं।</p><div id="participantForms"></div></div>
+<button class="primary" type="submit">Save Daily Record</button>
+</form>
+</section>
+<section id="history" class="page">
+<div class="row between"><div><h1>Saved History</h1><p class="muted" id="count">0 records</p></div><label class="filebtn">Import JSON<input type="file" id="importFile" accept=".json,application/json" hidden></label></div>
+<div class="panel"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Close</th><th>FII Net</th><th>DII Net</th><th>FII Net OI</th><th>Pro Net OI</th><th></th></tr></thead><tbody id="historyRows"></tbody></table></div></div>
+<button class="danger" id="clearBtn">Delete all saved data</button>
+</section>
+
+<section id="advanced" class="page">
+<h1>Advanced AI Trading Analysis</h1>
+<p class="muted">डेटा-आधारित decision support. सभी inputs manual हैं जब तक licensed live API connect न हो। Score नियम-आधारित है, वास्तविक AI prediction नहीं।</p>
+
+<div class="panel">
+  <h2>1. 15-Minute Technical Inputs</h2>
+  <div class="formgrid">
+    <label>15m Current Price<input id="aPrice" type="number" step="0.05" placeholder="उदा. 78000"></label>
+    <label>15m RSI (14)<input id="aRsi" type="number" min="0" max="100" step="0.1" placeholder="0–100"></label>
+    <label>EMA 9<input id="aEma9" type="number" step="0.05"></label>
+    <label>EMA 21<input id="aEma21" type="number" step="0.05"></label>
+    <label>VWAP<input id="aVwap" type="number" step="0.05"></label>
+    <label>15m Volume<input id="aVolume" type="number" min="0" step="1"></label>
+    <label>Volume SMA 20<input id="aVolSma" type="number" min="0" step="1"></label>
+  </div>
+  <button class="primary" id="scoreBtn" type="button">Calculate AI Score</button>
+  <div class="score-layout">
+    <div class="score-circle"><strong id="scoreValue">—</strong><small>/ 100</small></div>
+    <div><b id="scoreLabel">डेटा भरकर score निकालें</b><p id="scoreExplain" class="muted">Technical + cash flow + participant positioning को मिलाकर score बनेगा।</p></div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>2. Option Buying Planner</h2>
+  <p class="muted">यह calculator है, option strike का live सुझाव नहीं। Premium और Greeks अपने broker/option-chain से भरें।</p>
+  <div class="formgrid">
+    <label>Option Type<select id="optType"><option value="CE">CE</option><option value="PE">PE</option></select></label>
+    <label>Strike Price<input id="optStrike" type="number" step="1"></label>
+    <label>Option Premium (₹)<input id="optPremium" type="number" min="0" step="0.05"></label>
+    <label>Lot Size<input id="optLot" type="number" min="1" step="1" value="20"></label>
+    <label>Delta<input id="optDelta" type="number" min="-1" max="1" step="0.01" placeholder="उदा. 0.50"></label>
+    <label>Theta (₹/day)<input id="optTheta" type="number" step="0.01" placeholder="उदा. -12"></label>
+    <label>Gamma<input id="optGamma" type="number" step="0.001"></label>
+    <label>IV (%)<input id="optIv" type="number" min="0" step="0.1"></label>
+  </div>
+  <button class="secondary" id="optionBtn" type="button">Calculate Option Risk</button>
+  <div id="optionResult" class="result-box">Option details भरें।</div>
+</div>
+
+<div class="panel">
+  <h2>3. Capital & Risk Management</h2>
+  <div class="formgrid">
+    <label>Trading Capital (₹)<input id="capital" type="number" min="1" step="1" value="10000"></label>
+    <label>Risk per Trade (%)<input id="riskPct" type="number" min="0.1" max="5" step="0.1" value="1"></label>
+    <label>Entry Premium (₹)<input id="riskEntry" type="number" min="0.05" step="0.05"></label>
+    <label>Stop Loss Premium (₹)<input id="riskSl" type="number" min="0" step="0.05"></label>
+    <label>Target Premium (₹)<input id="riskTarget" type="number" min="0" step="0.05"></label>
+    <label>Lot Size<input id="riskLot" type="number" min="1" step="1" value="20"></label>
+  </div>
+  <button class="secondary" id="riskBtn" type="button">Calculate Position Size</button>
+  <div id="riskResult" class="result-box">Entry, SL और lot size भरें।</div>
+</div>
+
+<div class="panel">
+  <h2>4. Gann Square of 9 — Reference Levels</h2>
+  <p class="muted">Base price के आसपास square-root increments से संभावित reference levels निकलते हैं। ये verified support/resistance या guaranteed reversal नहीं हैं।</p>
+  <div class="formgrid">
+    <label>Base Price<input id="gannBase" type="number" min="0.01" step="0.05"></label>
+    <label>Increment<select id="gannStep"><option value="0.125">45° (0.125)</option><option value="0.25">90° (0.25)</option><option value="0.5">180° (0.5)</option><option value="0.75">270° (0.75)</option><option value="1">360° (1.0)</option></select></label>
+  </div>
+  <button class="secondary" id="gannBtn" type="button">Calculate Gann Levels</button>
+  <div id="gannResult" class="tablewrap result-box">Base price भरें।</div>
+</div>
+
+<div class="panel">
+  <h2>5. Signal Rules & Safety</h2>
+  <ul class="muted">
+    <li>Score 70–100: bullish bias; 0–30: bearish bias; 31–69: mixed/no-trade zone.</li>
+    <li>Price/EMA/VWAP/RSI, 5-session FII+DII net flow और FII/Pro net OI से score बनता है। Missing data को neutral माना जाता है।</li>
+    <li>एक score को अकेले trade entry न मानें। Option chain, spread, liquidity, event risk और stop-loss जाँचें।</li>
+    <li>यह ऐप order place नहीं करता और live market data की पुष्टि नहीं करता।</li>
+  </ul>
+</div>
+</section>
+
+<section id="settings" class="page">
+<h1>Automatic Data Connection</h1>
+<div class="panel"><span class="pill">Manual + API-ready</span><h2>Connect a data provider</h2><p>इस app में manual entry और JSON API import दोनों रखे गए हैं। NSE का कोई public, stable, unrestricted API endpoint इसमें hard-code नहीं किया गया है। Live data के लिए अपने broker/data provider का authorized API endpoint चाहिए।</p>
+<label>Provider API URL<input id="apiUrl" type="url" placeholder="https://your-provider.example/api/sensex/daily"></label>
+<label>API key (optional)<input id="apiKey" type="password" placeholder="Provider key"></label>
+<button class="primary" id="fetchBtn" type="button">Fetch latest JSON</button><p id="apiStatus" class="muted">Expected JSON format नीचे दिया है।</p>
+<details><summary>Expected API JSON format</summary><pre>{
+ "date":"2026-12-29",
+ "open":78000,"high":78400,"low":77700,"close":78250,
+ "volume":0,
+ "fiiBuy":12000,"fiiSell":13500,
+ "diiBuy":15000,"diiSell":11000,
+ "participants":{
+  "Client":{"totalLong":14514035,"totalShort":10562854},
+  "DII":{"totalLong":582459,"totalShort":5243744},
+  "FII":{"totalLong":6010551,"totalShort":5380723},
+  "Pro":{"totalLong":5679096,"totalShort":5598820}
+ }
+}</pre></details>
+<p class="muted">API response must be JSON and permit browser CORS. Never share broker passwords or OTP. API key is kept only in this browser's local storage in this prototype.</p></div>
+<div class="panel"><h2>Backup</h2><p>Export JSON करके सुरक्षित रखें। दूसरे फोन में Import JSON से इतिहास वापस ला सकते हैं।</p><button class="secondary" id="exportBtn2">Download backup</button></div>
+</section>
+</main>
+<footer>Educational analysis • Not investment advice</footer>
+<script src="app.js"></script>
+</body></html>
